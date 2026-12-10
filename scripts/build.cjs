@@ -2,12 +2,14 @@ const {readFileSync,writeFileSync,mkdirSync} = require('node:fs');
 const {createRequire} = require('node:module');
 const {createHash} = require('node:crypto');
 const {resolve,join,dirname} = require('node:path');
-const {makePresentation,lightAccents,layouts,glassRadius,safeDeckName} = require('./layout.cjs');
+const {slideObjects,makePresentation,lightAccents,layouts,glassRadius,safeDeckName} = require('./layout.cjs');
 const {makeMaterials} = require('./materials.cjs');
 const {makeIcons} = require('./icons.cjs');
 const {eotFont} = require('./font-pack.cjs');
 const {packagePresentation} = require('./pptx-export.cjs');
 const {browserLibrary} = require('./browser-library.cjs');
+const {fontWidths} = require('./font-widths.cjs');
+const {viFonts,prepareVI,prepareBlocks} = require('./vi.cjs');
 
 const fontDirectory = join(__dirname,'../assets/fonts');
 const aliases = {title:'ECTTitle',sub:'ECTSubtitle',body:'ECTBody'};
@@ -104,12 +106,16 @@ async function build(specPath,outputDirectory,runtime,htmlOnly) {
   const author = typeof spec.author==='string' ? spec.author : '';
   // Validate the optional timezone before inserting it into the editor.
   if (spec.timeZone) new Intl.DateTimeFormat('zh-CN',{timeZone:spec.timeZone});
-  const deckId = spec.id || createHash('sha256').update(title).digest('hex').slice(0,24);
+  const deckId = spec.id || createHash('sha256').update((spec.vi ? 'vi:' : '')+title).digest('hex').slice(0,24);
   const outputName = safeDeckName(title);
   const destination = resolve(outputDirectory);
-  const {embeddedFonts,fontRoles,fontLicenses} = loadFonts(spec,base);
+  let selectedFonts = spec.vi ? viFonts(spec.vi,fontDirectory) : null;
+  const hasSection = spec.slides.some(slide=>slide?.section);
+  if (selectedFonts && !hasSection) selectedFonts.sub = selectedFonts.body;
+  let fonts = loadFonts(selectedFonts ? {fonts:selectedFonts} : spec,base);
+  const vi = spec.vi ? await prepareVI(spec.vi,sharp) : null;
   const flat = visual.style==='flat';
-  const materials = {...(flat ? {} : makeMaterials(PNG)),...await makeIcons(sharp,flat ? {...lightAccents,...visual.accents} : undefined)};
+  const materials = {...(flat ? {} : makeMaterials(PNG)),...(!vi ? await makeIcons(sharp,flat ? {...lightAccents,...visual.accents} : undefined) : {})};
   if (spec.slides.some(slide=>slide.layout==='iceberg')) {
     const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="490" viewBox="0 0 1110 490">
       <defs>
@@ -132,9 +138,16 @@ async function build(specPath,outputDirectory,runtime,htmlOnly) {
     materials['behavior-iceberg'] = dataURL(await sharp(Buffer.from(artwork),{density:144}).png().toBuffer());
   }
   const background = async path=>dataURL(await sharp(resolve(base,path)).rotate().resize(1280,720,{fit:'cover'}).png().toBuffer());
-  const originalBackground = spec.background ? await background(spec.background) : defaultBackground(PNG,visual);
+  const originalBackground = vi?.background || (spec.background ? await background(spec.background) : defaultBackground(PNG,visual));
+  if (vi) materials['vi-card'] = vi.card;
   const pages = await Promise.all(spec.slides.map(async (slide,index)=>{
-    if (!slide || !Object.hasOwn(layouts,slide.layout) || typeof slide.title!=='string' || !slide.title.trim()) {
+    if (slide && vi) {
+      if (typeof slide.title!=='string' || !slide.title.trim()) throw Error('第 '+(index+1)+' 页需要标题');
+      const blocks = await prepareBlocks(slide,index,base,sharp,materials,vi.visual);
+      return {layout:'blocks',role:slide.role,title:slide.title,blocks,body:'',visual:vi.visual,
+        tone:slide.tone,section:slide.section || '',notes:slide.notes || ''};
+    }
+    if (!slide || slide.layout==='blocks' || !Object.hasOwn(layouts,slide.layout) || typeof slide.title!=='string' || !slide.title.trim()) {
       throw Error('第 '+(index+1)+' 页需要标题与有效版式');
     }
     const {portrait,background:backgroundPath,...slideContent} = slide;
@@ -152,22 +165,51 @@ async function build(specPath,outputDirectory,runtime,htmlOnly) {
     }
     return page;
   }));
-  const shared = ['layout.cjs','pptx-export.cjs'].map(file=>readFileSync(join(__dirname,file),'utf8').replace(/^module\.exports.*$/m,'')).join('\n');
+  const shared = ['block-layout.cjs','layout.cjs','pptx-export.cjs'].map(file=>readFileSync(join(__dirname,file),'utf8').replace(/^module\.exports.*$/m,'').replace(/^const \{blockObjects\} = require.*$/m,'')).join('\n');
   const safeScript = source=>source.replace(/<\/script/gi,'<\\/script');
-  const embeddedDeck = Object.entries({
-    initialTitle:title,deckAuthor:author,deckId,deckTimeZone:spec.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone,
-    initialPages:pages,initialBackgrounds:pages.map(page=>page.background || null),originalBackground,materials,embeddedFonts,fontRoles,fontLicenses,buildTime:new Date().toISOString(),
-  }).map(([key,value])=>'const '+key+' = '+JSON.stringify(value)+';').join('\n');
-  const html = readFileSync(join(__dirname,'editor.template.html'),'utf8')
-    .replace('/* BROWSER_LIBRARY */',()=>safeScript(browserLibrary(requireRuntime)))
-    .replace('/* DECK_DATA */',()=>safeScript(embeddedDeck))
-    .replace('/* SHARED_LAYOUT */',()=>safeScript(shared))
-    .replace('/* EDITOR_CODE */',()=>safeScript(readFileSync(join(__dirname,'editor.js'),'utf8')));
-  const files = [['html',html]];
-  if (!htmlOnly) {
-    const deck = makePresentation(PptxGenJS,pages,originalBackground,materials,{title,author,fontRoles});
-    const pptx = await packagePresentation(deck,PptxZip,embeddedFonts,fontLicenses,'nodebuffer',glassRadius);
-    files.push(['pptx',pptx]);
+  const template = readFileSync(join(__dirname,'editor.template.html'),'utf8');
+  const library = browserLibrary(requireRuntime);
+  const editor = readFileSync(join(__dirname,'editor.js'),'utf8');
+  async function render({embeddedFonts,fontRoles,fontLicenses},fontSelection) {
+    const metrics = {};
+    if (fontSelection) {
+      const widthCache = new Map();
+      for (const [role,{path}] of Object.entries(fontSelection)) {
+        if (!widthCache.has(path)) widthCache.set(path,fontWidths(path));
+        metrics[role] = widthCache.get(path);
+      }
+    }
+    if (vi) pages.forEach((page,index)=>{
+      if (slideObjects(page,metrics).some(object=>object.type==='text' && object.size<16)) {
+        throw Error('第 '+(index+1)+' 页文字过密，低于 16px。请精简或把区块拆到下一页');
+      }
+    });
+    const embeddedDeck = Object.entries({
+      initialTitle:title,deckAuthor:author,deckId,deckTimeZone:spec.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+      initialPages:pages,initialBackgrounds:pages.map(page=>page.background || null),originalBackground,
+      materials,embeddedFonts,fontRoles,fontLicenses,viFontMetrics:metrics,buildTime:new Date().toISOString(),
+    }).map(([key,value])=>'const '+key+' = '+JSON.stringify(value)+';').join('\n');
+    const html = template
+      .replace('/* BROWSER_LIBRARY */',()=>safeScript(library))
+      .replace('/* DECK_DATA */',()=>safeScript(embeddedDeck))
+      .replace('/* SHARED_LAYOUT */',()=>safeScript(shared))
+      .replace('/* EDITOR_CODE */',()=>safeScript(editor));
+    const files = [['html',html]];
+    if (!htmlOnly) {
+      const deck = makePresentation(PptxGenJS,pages,originalBackground,materials,{title,author,fontRoles,fontMetrics:metrics});
+      files.push(['pptx',await packagePresentation(deck,PptxZip,embeddedFonts,fontLicenses,'nodebuffer',glassRadius)]);
+    }
+    return files;
+  }
+
+  const oversized = files=>files.some(([,data])=>Buffer.byteLength(data)>40_000_000);
+  let files = await render(fonts,selectedFonts);
+  if (vi && oversized(files)) {
+    console.warn('产物超过 40 MB，改用 Noto Sans SC 和得意黑重新构建');
+    const fallbackFonts = hasSection ? defaultFonts : {...defaultFonts,sub:defaultFonts.body};
+    fonts = loadFonts({fonts:fallbackFonts},base);
+    files = await render(fonts,fallbackFonts);
+    if (oversized(files)) throw Error('产物仍超过 40 MB，请减少或压缩图片素材');
   }
   mkdirSync(destination,{recursive:true});
   for (const [extension,data] of files) {

@@ -1,4 +1,4 @@
-const layouts = {cover:'课程封面',hero:'核心结论',recap:'课程回顾',question:'课堂提问',list:'节点拓扑',compare:'双区对照',cards:'放射模块',orbit:'环形关系',steps:'递进路径',loop:'行动闭环',case:'案例拆解',metric:'关键数字',matrix:'逐项对照',swimlane:'双路径',stack:'分层拆解',iceberg:'冰山模型',network:'教练网络',worksheet:'作业清单',tree:'决策分支',roadmap:'组织增长路径'};
+const layouts = {blocks:'弹性区块',cover:'课程封面',hero:'核心结论',recap:'课程回顾',question:'课堂提问',list:'节点拓扑',compare:'双区对照',cards:'放射模块',orbit:'环形关系',steps:'递进路径',loop:'行动闭环',case:'案例拆解',metric:'关键数字',matrix:'逐项对照',swimlane:'双路径',stack:'分层拆解',iceberg:'冰山模型',network:'教练网络',worksheet:'作业清单',tree:'决策分支',roadmap:'组织增长路径'};
 const layoutSamples = {
   cover:{title:'新封面',coverDay:'工作坊'},
   hero:{title:'一句话结论'},
@@ -73,7 +73,7 @@ function pageBodyRows(page) {
 
 const widthUnits = token=>[...token].reduce((sum,char)=>sum+(/[^\x00-\x7f]/.test(char) ? 1 : /[MW@%]/.test(char) ? .86 : /[\s.,:;ilI]/.test(char) ? .35 : .65),0);
 
-function wrapPanelText(value,width,size) {
+function wrapPanelText(value,width,size,measure=widthUnits) {
   const maxUnits = (width-4)/size;
   return value.split(/[\n\u2028]/).flatMap(paragraph=>{
     const tokens = paragraph.match(/[A-Za-z0-9]+(?:[.\-–][A-Za-z0-9]+)*|./gu) || [];
@@ -81,7 +81,7 @@ function wrapPanelText(value,width,size) {
     let line = '';
     let used = 0;
     for (const token of tokens) {
-      const units = widthUnits(token);
+      const units = measure(token);
       if (line && used+units>maxUnits && !/^[，。！？、：；）％]/u.test(token)) {
         result.push(line.trimEnd());
         line = '';
@@ -95,7 +95,8 @@ function wrapPanelText(value,width,size) {
   }).join('\n');
 }
 
-function slideObjects(page) {
+function slideObjects(page,fontMetrics) {
+  if (page.layout==='blocks' && page.visual?.vi) return blockObjects(page,wrapPanelText,widthUnits,fontMetrics);
   const objects = [];
   const visual = page.visual || {};
   const flat = visual.style==='flat';
@@ -694,7 +695,8 @@ function slideObjects(page) {
 function elementId(object) {
   if (object.layoutId) return object.layoutId;
   if (object.edit) {
-    const {field,row,column,part} = object.edit;
+    const {field,row,column,part,block,item} = object.edit;
+    if (field==='blocks') return ['text',field,block,item,part].join(':');
     return ['text',field,row,column,part].join(':');
   }
   if (object.elementId) return object.elementId;
@@ -703,12 +705,12 @@ function elementId(object) {
   }
 }
 
-function visibleObjects(page) {
+function visibleObjects(page,fontMetrics) {
   const hidden = new Set(page.hiddenElements || []);
   const detachedGroups = Object.entries(page.detachedGroups || {});
   const detachedParents = new Map(detachedGroups.flatMap(([id,group])=>group.members.map(member=>[member,id])));
   const frozenWidths = Object.assign({},...detachedGroups.map(([,group])=>group.textWidths));
-  const objects = slideObjects(page).filter(object=>!hidden.has(elementId(object)) || detachedParents.has(elementId(object)));
+  const objects = slideObjects(page,fontMetrics).filter(object=>!hidden.has(elementId(object)) || detachedParents.has(elementId(object)));
   const bases = new Map(objects.filter(object=>object.selectable!==false && elementId(object)).map(object=>[elementId(object),object]));
   const frames = [...bases].filter(([,object])=>object.type==='roundRect' || (object.type==='ellipse' && object.elementId?.startsWith('orb:')))
     .sort(([,left],[,right])=>left.w*left.h-right.w*right.h);
@@ -815,7 +817,7 @@ function safeDeckName(title) {
   return short || '课件';
 }
 
-function makePresentation(PptxGenJS,pages,background,materials,{title,author,fontRoles}) {
+function makePresentation(PptxGenJS,pages,background,materials,{title,author,fontRoles,fontMetrics}) {
   const faces = Object.fromEntries(Object.entries(fontRoles).map(([role,font])=>[role,font.typeface]));
   const deck = new PptxGenJS();
   deck.defineLayout({name:'ECT',width:1280/convert,height:720/convert});
@@ -825,10 +827,11 @@ function makePresentation(PptxGenJS,pages,background,materials,{title,author,fon
   deck.lang = 'zh-CN';
   deck.theme = {headFontFace:faces.title,bodyFontFace:faces.body,lang:'zh-CN'};
   deck.defineSlideMaster({title:'ECT',background:{data:background},objects:[]});
-  for (const page of pages) {
+  for (const [index,entry] of pages.entries()) {
+    const page = entry.layout==='blocks' ? {...entry,pageNumber:String(index+1)} : entry;
     const slide = deck.addSlide(page.background ? {} : {masterName:'ECT'});
     if (page.background) slide.background = {data:page.background};
-    for (const object of visibleObjects(page)) {
+    for (const object of visibleObjects(page,fontMetrics)) {
       const {x,y,w,h} = Object.fromEntries(['x','y','w','h'].map(key=>[key,object[key]/convert]));
       if (object.type==='material') {
         const altText = object.key.startsWith('portrait-') ? '主讲人照片' : object.key.startsWith('glass-') ? '玻璃面板材质' : object.key.startsWith('icon-') ? '独立图标' : '独立材质叠层';
@@ -847,5 +850,7 @@ function makePresentation(PptxGenJS,pages,background,materials,{title,author,fon
   }
   return deck;
 }
+
+const {blockObjects} = require('./block-layout.cjs');
 
 module.exports = {slideObjects,makePresentation,layouts,layoutSamples,lightAccents,glassRadius,safeDeckName};

@@ -37,6 +37,8 @@ node scripts/build.cjs examples/workshop.json output
 
 ## 效果示例
 
+新版稿件可使用 [结构化 VI 与区块引擎](references/blocks.md)，支持多种渐变、内置字体选型和 IconGallery 本地图标。运行 `node scripts/build.cjs examples/block-workshop.json output` 查看六页示例。
+
 [门店服务复盘样稿](examples/workshop.json)会生成三页。封面提出工作坊主题，提问页引导学员讨论等待体验，矩阵页并列「看到的现象」与「还要验证」的信息。打开输出的 HTML 后可右键复制提问页，再导出 PPTX 查看四页及随页备注。
 
 ## 验证与字体

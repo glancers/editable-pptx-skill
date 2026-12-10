@@ -39,6 +39,8 @@ For a new deck or redesign, you can generate a nine-slide AI concept sheet and d
 
 ## Example
 
+New decks can use the [structured VI and block engine](references/blocks.md) with baked gradients, built-in typefaces, and icons sourced through IconGallery. Run `node scripts/build.cjs examples/block-workshop.json output` for a six-slide sample.
+
 The [sample workshop](examples/workshop.json) generates three Chinese-language slides: a cover, a discussion question about wait times, and a matrix comparing observations with questions to investigate. Open the HTML, right-click the discussion thumbnail, duplicate it, then export the PPTX to see the four slides and their speaker notes.
 
 ## Verification and fonts

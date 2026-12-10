@@ -259,6 +259,7 @@ function addSampleSlide(layout) {
     notes: '',
     visual: pages[current]?.visual || initialPages[0]?.visual || {style:'flat'},
   };
+  if (layout==='blocks') Object.assign(page,{role:'content',blocks:[{type:'lead',text:'双击添加正文',items:[]}]});
   if (sample.coverDay) page.coverDay = sample.coverDay;
   const position = insertPage(page,current+1);
   message = '已新建第 '+(position+1)+' 页，双击文字修改内容';
@@ -363,11 +364,11 @@ function refreshSelectionFrame() {
 function selectedObjects(page=pages[current]) {
   if (!selection) return [];
   const selected = new Set([selection,...additionalSelections]);
-  return visibleObjects(page).filter(object=>selected.has(selectionGrouped ? object.groupId : elementId(object)));
+  return visibleObjects(page,viFontMetrics).filter(object=>selected.has(selectionGrouped ? object.groupId : elementId(object)));
 }
 
 function groupForUngroup(page,id) {
-  const members = visibleObjects(page).filter(object=>object.groupId===id && object.selectable!==false);
+  const members = visibleObjects(page,viFontMetrics).filter(object=>object.groupId===id && object.selectable!==false);
   return members.length>1 ? members : null;
 }
 
@@ -547,6 +548,10 @@ function beginEdit(element,object,page) {
         const pasted = page.pastedObjects.find(item=>elementId(item)===id);
         pasted.original = pasted.value = value;
         pasted.singleLine = false;
+      } else if (target.field==='blocks') {
+        const block = page.blocks[target.block];
+        const item = target.item===undefined ? block : block.items[target.item];
+        item[target.part] = value;
       } else if (target.column!==undefined) {
         const inline = value.replaceAll('｜',' ').replaceAll('\n','\u2028');
         if (target.row===undefined) {
@@ -574,7 +579,7 @@ function beginEdit(element,object,page) {
         }
         page.body = rows.join('\n');
       }
-      if (value) {
+      if (value && page.layout!=='blocks') {
         page.textWidths ||= {};
         page.textWidths[id] = editedWidth/(object.textScale || 1);
       }
@@ -598,9 +603,13 @@ function canvasImage(data) {
 }
 
 function draw(surface,page) {
+  if (page.layout==='blocks') {
+    const index = pages.indexOf(page);
+    if (index>=0) page.pageNumber = String(index+1);
+  }
   const editable = surface.id==='canvas';
   surface.style.backgroundImage = canvasImage(page.background || originalBackground);
-  surface.replaceChildren(...visibleObjects(page).map(object=>{
+  surface.replaceChildren(...visibleObjects(page,viFontMetrics).map(object=>{
     const element = document.createElement('div');
     element.className = 'box';
     const id = elementId(object);
@@ -685,7 +694,7 @@ function startGesture(event) {
   const id = grouped ? target.dataset.groupId : target.dataset.elementId;
   const element = [...canvas.querySelectorAll('.movable')].find(item=>item.dataset.elementId===id) || target;
   const page = pages[current];
-  const objects = visibleObjects(page);
+  const objects = visibleObjects(page,viFontMetrics);
   const manual = grouped && page.manualGroups?.[id];
   const object = objects.find(item=>(manual ? item.groupId===id : elementId(item)===id) && item.selectable!==false);
   if (!object) return;
@@ -1442,7 +1451,7 @@ async function imagePresentation(snapshot,title,width,height) {
       message = '正在生成图片型 PPT… '+(index+1)+' / '+snapshot.length;
       updateStatus();
       await new Promise(resolve=>setTimeout(resolve,0));
-      await paintExportSlide(context,surface,page,loadImage);
+      await paintExportSlide(context,surface,{...page,pageNumber:String(index+1)},loadImage);
       const slide = deck.addSlide();
       slide.addImage({data:bitmap.toDataURL('image/jpeg',.94),x:0,y:0,w:width,h:height,altText:page.title});
       slide.addNotes(page.notes ? [page.notes] : []);
@@ -1594,7 +1603,7 @@ exportForm.onsubmit = async event=>{
     const fileName = safeDeckName(title)+(asImage ? '-图片型' : '');
     const file = asImage
       ? await imagePresentation(snapshot,title,width,height)
-      : await packagePresentation(makePresentation(PptxGenJS,snapshot,originalBackground,materials,{title,author:deckAuthor,fontRoles}),PptxZip,embeddedFonts,fontLicenses,'blob',glassRadius);
+      : await packagePresentation(makePresentation(PptxGenJS,snapshot,originalBackground,materials,{title,author:deckAuthor,fontRoles,fontMetrics:viFontMetrics}),PptxZip,embeddedFonts,fontLicenses,'blob',glassRadius);
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
@@ -1613,7 +1622,7 @@ exportForm.onsubmit = async event=>{
 };
 const newSlideDialog = byId('new-slide-dialog');
 const layoutSelect = byId('new-slide-layout');
-layoutSelect.replaceChildren(...Object.entries(layouts).map(([value,label])=>{
+layoutSelect.replaceChildren(...Object.entries(layouts).filter(([value])=>(value==='blocks')===Boolean(initialPages[0]?.visual.vi)).map(([value,label])=>{
   const option = document.createElement('option');
   option.value = value;
   option.textContent = label;
