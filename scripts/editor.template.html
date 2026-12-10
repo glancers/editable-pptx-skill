@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPT 编辑器</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#000000;color:#e9f1ed;--line:#2b2b2b;--muted:#b2b2b2;--accent:#79efb6}
+*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button,select{cursor:pointer}
+button{border:1px solid var(--line);background:#232323;color:inherit;border-radius:8px;padding:8px 12px;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);color:#10251b;font-weight:750;border-color:transparent}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 23px;border-bottom:1px solid var(--line);background:#121212}
+.brand{display:flex;align-items:center;gap:13px}.mark{border:1px solid #46755e;color:var(--accent);display:grid;place-items:center;flex:none;width:39px;height:39px;transform:rotate(-8deg);border-radius:9px;font-weight:850}.brand h1{font-size:17px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.brand,.brand-details,.title-slot{min-width:0}.brand-heading{display:flex;align-items:center;gap:5px;min-height:26px}.title-slot{position:relative;font-size:17px;font-weight:700;line-height:24px}.title-slot h1{font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title-edit-button{flex:none;width:26px;height:26px;padding:4px;border:0;background:transparent;color:var(--muted);opacity:0}
+.brand-heading:hover .title-edit-button,.brand-heading:focus-within .title-edit-button{opacity:1}.title-edit-button:hover{color:var(--accent)}
+.title-slot:has(.title-edit-input:not([hidden])) h1,.title-slot:has(.title-edit-input:not([hidden])) + .title-edit-button{visibility:hidden}
+.title-edit-input,.title-edit-input:focus-visible{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;outline:0;background:transparent;color:inherit;caret-color:var(--accent);font:inherit}.brand time{font-variant-numeric:tabular-nums}
+@media(hover:none){.title-edit-button{opacity:1}}
+.actions,.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actions{flex:none}.actions .icon-button{display:grid;place-items:center;width:35px;height:38px;padding:0;border:0;background:transparent}
+.actions .icon-button:hover:not(:disabled){color:var(--accent);background:#282828}
+.ui-icon{display:block;width:20px;height:20px}.title-edit-button .ui-icon{width:18px;height:18px}.history-icon{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.history-icon.redo{transform:scaleX(-1)}
+body{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+main{--hud-inset:14px;position:relative;min-height:0;display:grid;grid-template-columns:208px minmax(0,1fr)}
+aside{background:#0c0c0c;min-width:0}.left{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+h2{font-size:13px;letter-spacing:.07em;margin:4px 0;color:#c8c8c8}.left .controls{justify-content:space-between;padding:15px;flex:none}
+.sidebar-toggle{display:grid;place-items:center;width:30px;height:26px;padding:0;border:0;background:transparent;color:var(--muted)}
+.sidebar-toggle:hover{background:#282828;color:var(--accent)}
+main.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
+.sidebar-collapsed .left{position:absolute;z-index:2;top:var(--hud-inset);left:var(--hud-inset);border:0;background:transparent}
+.sidebar-collapsed .left .controls{padding:0}.sidebar-collapsed .left h2,.sidebar-collapsed #pages{display:none}
+.sidebar-collapsed .sidebar-toggle{width:40px;height:40px;border-radius:50%;background:#1b1b1bbf;backdrop-filter:blur(14px)}
+.sidebar-indicator{fill:currentColor;stroke:none}.sidebar-collapsed .sidebar-indicator{opacity:.25}
+#pages{flex:1;min-height:0;padding:0 11px 14px 15px;margin:0;list-style:none;overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#666666 transparent}
+@supports selector(::-webkit-scrollbar){#pages{scrollbar-width:auto;scrollbar-color:auto}#pages::-webkit-scrollbar{width:4px;height:4px}#pages::-webkit-scrollbar-track{background:transparent}#pages::-webkit-scrollbar-thumb{background:#666666;border-radius:5px}}
+li+li{margin-top:6px}.page{display:grid;gap:5px;width:100%;padding:6px;text-align:left;background:transparent;border-color:transparent;font-size:12px}
+.page[aria-current=true]{background:#202020;border-color:#4f8b6d;color:#e5ffee}.page span{color:var(--accent);font-variant-numeric:tabular-nums;align-self:flex-start}
+.thumbnail-viewport{display:block;position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;pointer-events:none;background:#0e1929;border-radius:4px}
+.workspace{min-width:0;min-height:0;position:relative;display:grid;grid-template-rows:minmax(0,1fr);background:#000000}
+.canvas-glass{background:rgba(24,24,24,.78);border:1px solid rgba(255,255,255,.16);border-radius:12px;backdrop-filter:blur(14px);box-shadow:0 5px 18px #0004}
+.canvas-bar,.page-nav{border-radius:999px}
+.canvas-bar{position:absolute;z-index:1;top:var(--hud-inset);right:var(--hud-inset);padding:5px 7px;color:#e1e1e1;font-size:13px}
+.canvas-workarea{min-width:0;min-height:0;position:relative;overflow:hidden;overscroll-behavior:contain;background-color:#000000;background-image:radial-gradient(#2e2e2e 1px,transparent 1px);background-size:23px 23px;touch-action:none}
+.canvas-workarea.hand,.canvas-workarea.hand *{cursor:grab!important}.canvas-workarea.panning,.canvas-workarea.panning *{cursor:grabbing!important}
+.canvas-frame{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:0 0}
+.canvas-frame>.viewport{width:1280px;height:720px;border:0}
+.frame-label{position:absolute;left:0;bottom:100%;padding-bottom:8px;color:#bdbdbd;font-size:18px;white-space:nowrap;pointer-events:none}
+.workspace>.bottom{position:absolute;z-index:1;inset:auto var(--hud-inset) var(--hud-inset);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"delete navigation status";align-items:end;gap:8px;pointer-events:none}
+.page-nav{grid-area:navigation;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:4px 10px;font-size:13px;pointer-events:auto}
+.page-nav button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px;border:0;background:transparent}
+.page-nav button:hover:not(:disabled){color:var(--accent)}
+.page-chevron{display:block;width:7px;height:7px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg)}
+.page-chevron.back{transform:rotate(225deg)}
+.page-count{min-width:7ch;text-align:center;font-variant-numeric:tabular-nums}
+.element-menu{position:fixed;z-index:10;min-width:200px;padding:5px;margin:0;border:1px solid #414141;border-radius:10px;background:#1d1d1df5;color:inherit;box-shadow:0 10px 24px #0009;backdrop-filter:blur(12px)}
+.element-menu button{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;padding:7px 9px;border:0;border-radius:5px;background:transparent;text-align:left;font-size:13px}.element-menu button:hover:not(:disabled),.element-menu button:focus-visible{background:#373737}.element-menu kbd{font:inherit;color:var(--muted);font-size:11px}.element-menu hr{border:0;border-top:1px solid var(--line);margin:4px}
+.zoom-controls{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.zoom-controls button{padding:5px 8px;font-size:12px}
+#zoom-out,#zoom-in{width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;font-size:15px;line-height:1}
+#zoom-out:hover:not(:disabled),#zoom-in:hover:not(:disabled){background:#d9ffed16;color:var(--accent)}
+#zoom-fit{border-radius:999px;padding-inline:10px}
+.zoom-slider{appearance:none;width:clamp(62px,12vw,148px);height:24px;margin:0 2px;background:transparent;cursor:ew-resize;--zoom-track:linear-gradient(to right,var(--accent) var(--zoom-progress,0%),#565656 var(--zoom-progress,0%))}
+.zoom-slider::-webkit-slider-runnable-track{height:3px;border-radius:999px;background:var(--zoom-track)}
+.zoom-slider::-moz-range-track{height:3px;border-radius:999px;background:var(--zoom-track)}
+.zoom-slider::-webkit-slider-thumb{appearance:none;width:12px;height:12px;margin-top:-4.5px;border:0;border-radius:50%;background:var(--accent)}
+.zoom-slider::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--accent)}
+.zoom-value{min-width:43px;text-align:center;font-variant-numeric:tabular-nums}
+.viewport{aspect-ratio:16/9;width:100%;position:relative;overflow:hidden;box-shadow:0 16px 50px #0007;background:#152138;border:1px solid #303030}
+.slide{width:1280px;height:720px;transform-origin:top left;position:absolute;background-size:100% 100%;overflow:hidden;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+.box{position:absolute;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.22;overflow:hidden}.rect{pointer-events:none}
+.text-fit{width:max-content;min-width:1em;height:auto;min-height:1lh}
+.edit-measure{visibility:hidden;pointer-events:none}
+.face-title{font-family:ECTTitle,"PingFang SC",sans-serif}.face-sub{font-family:ECTSubtitle,"PingFang SC",sans-serif}
+.face-body{font-family:ECTBody,"PingFang SC","Hiragino Sans GB",sans-serif}
+.editable{cursor:text;outline:none}.editable:hover,.editable:focus-visible{outline:1px dashed #8debf2;outline-offset:3px;background:#0b1b3a38}
+.selectable{pointer-events:auto;cursor:pointer}
+.selected,.selectable:focus-visible{outline:1px dashed #8debf2;outline-offset:3px;box-shadow:inset 0 0 0 1px #8debf2}
+.movable{touch-action:none;cursor:grab;user-select:none}.movable.selected{outline:none;box-shadow:none}
+.snap-guide{position:absolute;z-index:6;pointer-events:none;background:#ff8bd4}.snap-guide-x{top:0;bottom:0;width:1px}.snap-guide-y{left:0;right:0;height:1px}
+.selection-frame{position:absolute;z-index:5;border:1.5px dashed #8debf2;pointer-events:none}
+.resize-handle{position:absolute;right:-8px;bottom:-8px;width:16px;height:16px;padding:0;border:2px solid #0a2230;border-radius:3px;background:#8debf2;pointer-events:auto;touch-action:none;cursor:nwse-resize}
+textarea.inline-edit{padding:0;border:0;border-radius:0;resize:none;background:#08172eec;outline:1px solid #8debf2;z-index:4;overflow:auto}
+.hint{color:var(--muted);margin:0;font-size:12px}
+.export-dialog{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px;color:inherit;background:#191919;border:1px solid var(--line);border-radius:14px}
+.export-dialog::backdrop{background:#0009}
+.export-dialog h2{margin:0 0 16px;font-size:20px}
+.export-form,.export-options{display:grid;gap:12px}
+.export-form fieldset{margin:0;padding:12px;border:1px solid var(--line);border-radius:8px}
+.export-dimensions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+.export-dimensions label{display:grid;gap:4px}
+.export-dimensions input{width:100%;min-width:0;background:#252525;color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px}
+.export-actions{display:flex;justify-content:flex-end;gap:8px}
+.status{grid-area:status;justify-self:end;margin:0;padding:5px 8px;color:var(--muted);font-size:12px;text-align:right}.status:empty{display:none}.status.warn{color:#ffd398}
+#slide-menu{min-width:196px}
+#pages .page.drop-target{outline:2px dashed var(--accent);outline-offset:-2px}
+#pages .page[draggable=true]{cursor:grab}
+.notes-dialog,.image-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px;color:inherit;background:#191919;border:1px solid var(--line);border-radius:14px}
+.notes-dialog::backdrop,.image-dialog::backdrop{background:#0009}
+.notes-dialog h2,.image-dialog h2{margin:0;font-size:20px}
+.dialog-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 14px}
+.dialog-head span{color:var(--muted);font-size:12px}
+#notes-input{width:100%;min-height:190px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#232323;color:inherit;resize:vertical;line-height:1.6;font-size:14px}
+.notes-hint,.image-hint{color:var(--muted);font-size:12px;margin:10px 0 0;line-height:1.5}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.image-row{display:grid;gap:10px;margin-bottom:18px}
+.image-row[hidden]{display:none}
+.image-row header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;border:0;background:transparent}
+.image-row h3{margin:0;font-size:14px;font-weight:650;color:#dcdcdc}
+.image-row .row-actions{display:flex;gap:8px}
+.image-row .row-actions button{padding:5px 10px;font-size:12px}
+.image-preview{position:relative;aspect-ratio:16/9;width:100%;border-radius:10px;border:1px solid var(--line);background:#0d0d0d center/cover no-repeat}
+.portrait-preview{position:relative;display:grid;place-items:center;width:132px;aspect-ratio:3/4;border-radius:10px;border:1px solid var(--line);background:#0d0d0d center/cover no-repeat;color:var(--muted);font-size:12px}
+.portrait-preview.empty{border-style:dashed}
+.file-button{position:relative;overflow:hidden}
+.file-button input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#new-slide-form label{display:grid;gap:6px;font-size:13px}
+#new-slide-form select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#252525;color:inherit}
+.stage{--stage-footer-height:62px;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#000000}
+.stage[open]{display:grid;grid-template-rows:minmax(0,1fr) var(--stage-footer-height)}
+.stage-inner{display:grid;place-items:center;min-height:0}.stage .viewport{width:min(100vw,calc((100dvh - var(--stage-footer-height))*16/9));border:0}
+.stage-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:". navigation exit";align-items:end;gap:8px;padding:0 14px 14px;transition:opacity 200ms ease}
+.stage.controls-idle .stage-controls{opacity:0}
+.stage.controls-idle .stage-controls,.stage.controls-idle .stage-controls>*{pointer-events:none}
+.stage .page-nav button,.stage .stage-exit{outline:0}
+.stage .page-nav button:focus-visible,.stage-exit:focus-visible{color:var(--accent);outline:0}
+.stage .page-nav button.page-feedback{color:var(--accent);opacity:1}
+.stage-exit{grid-area:exit;justify-self:end;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent}
+.stage-exit:hover{background:#d9ffed16;color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.stage-controls{transition:none}}
+@media(max-width:440px){.stage{--stage-footer-height:96px}.stage-controls{grid-template-areas:". navigation ." ". . exit";align-content:end}}
+@media(max-width:1000px){main{grid-template-columns:168px minmax(0,1fr)}}
+@media(max-width:340px){.zoom-controls{gap:3px}.zoom-slider{width:48px}.zoom-value{min-width:36px}}
+@media(max-width:610px){header{padding:11px;align-items:flex-start;flex-direction:column}main{--hud-inset:9px;display:flex;flex-direction:column}.left{border:0;border-bottom:1px solid var(--line);flex:none}#pages{display:flex;gap:5px;scrollbar-gutter:auto;padding-bottom:9px}.page{width:132px}li+li{margin:0}.workspace{flex:1;min-height:280px}.workspace>.bottom{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"delete status" "navigation navigation";row-gap:0;justify-items:center}.workspace>.bottom:has(.status:not(:empty)){row-gap:6px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="mark" aria-hidden="true">PPT</span>
+    <div class="brand-details">
+      <div class="brand-heading">
+        <div class="title-slot">
+          <h1 id="deck-title">课件</h1>
+          <input type="text" class="title-edit-input" id="deck-title-input" aria-label="课件标题" hidden>
+        </div>
+        <button type="button" class="title-edit-button" id="edit-deck-title" aria-label="修改课件标题" title="修改课件标题"><svg class="ui-icon history-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 6.5l4 4M5 19l4.4-1 10-10a1.4 1.4 0 0 0 0-2l-1.4-1.4a1.4 1.4 0 0 0-2 0l-10 10L5 19z"/></svg></button>
+      </div>
+      <p>最近修改 <time id="deck-modified"></time></p>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="icon-button" id="images" aria-label="替换图片" title="替换背景和人物照片"><svg class="ui-icon history-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4.5 17 4.6-4.4 3.2 3 3.2-3.1 4 4.5"/></svg></button>
+    <button class="icon-button" id="notes-toggle" aria-label="演讲者备注" title="演讲者备注" aria-haspopup="dialog"><svg class="ui-icon history-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3z"/><path d="M5 16.5h14M9 8.5h6M9 12h4"/></svg></button>
+    <button class="icon-button" id="undo" aria-label="撤销" title="撤销 · Ctrl／⌘ + Z" disabled><svg class="ui-icon history-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg></button>
+    <button class="icon-button" id="redo" aria-label="重做" title="重做 · Ctrl／⌘ + Shift + Z" disabled><svg class="ui-icon history-icon redo" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg></button>
+    <button class="icon-button" id="present" aria-label="放映" title="放映"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5.5a1.2 1.2 0 0 1 1.8-1l10 6.5a1.2 1.2 0 0 1 0 2l-10 6.5a1.2 1.2 0 0 1-1.8-1z"/></svg></button>
+    <button id="export" class="primary" aria-haspopup="dialog">保存 PPTX</button>
+  </div>
+</header>
+<main>
+  <aside class="left">
+    <div class="controls">
+      <h2>幻灯片 <span id="total"></span></h2>
+      <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="pages" aria-expanded="true" aria-label="收起侧边栏" title="收起侧边栏"><svg class="ui-icon history-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.25"/><rect class="sidebar-indicator" x="6.5" y="8.5" width="4" height="7" rx="1"/></svg></button>
+    </div>
+    <ol id="pages" aria-label="幻灯片列表"></ol>
+  </aside>
+  <section class="workspace" aria-label="幻灯片画布">
+    <div class="canvas-bar canvas-glass"><div class="zoom-controls" role="group" aria-label="画布缩放"><button id="zoom-out" aria-label="缩小画布">−</button><input class="zoom-slider" id="zoom-slider" type="range" min="0" max="100" step="1" aria-label="画布缩放滑块"><button id="zoom-in" aria-label="放大画布">＋</button><output id="zoom-value" class="zoom-value" for="zoom-slider">100%</output><button id="zoom-fit">适合窗口</button></div></div>
+    <div class="canvas-workarea" id="canvas-workarea" aria-label="可平移缩放的工作区"><div class="canvas-frame" id="canvas-frame"><span class="frame-label" id="frame-label"></span><div class="viewport"><div class="slide" id="canvas"></div></div></div></div>
+    <div class="bottom"><nav class="page-nav canvas-glass" aria-label="翻页"><button id="prev"><span class="page-chevron back" aria-hidden="true"></span>上一页</button><span class="page-count" id="position"></span><button id="next">下一页<span class="page-chevron" aria-hidden="true"></span></button></nav><p class="status canvas-glass" id="status" role="status"></p></div>
+  </section>
+</main>
+<div id="element-menu" class="element-menu" role="menu" aria-label="元素操作" hidden>
+  <button type="button" data-command="group" role="menuitem">创建组合<kbd data-key="G"></kbd></button>
+  <button type="button" data-command="ungroup" role="menuitem">解除组合<kbd data-key="Shift+G"></kbd></button>
+  <hr>
+  <button type="button" data-command="copy" role="menuitem">复制<kbd data-key="C"></kbd></button>
+  <button type="button" data-command="paste" role="menuitem">粘贴<kbd data-key="V"></kbd></button>
+  <hr>
+  <button type="button" data-command="delete" role="menuitem">删除元素<kbd>Delete</kbd></button>
+</div>
+<div id="slide-menu" class="element-menu" role="menu" aria-label="页面操作" hidden>
+  <button type="button" data-command="new" role="menuitem">在此页后新建<kbd>＋</kbd></button>
+  <button type="button" data-command="duplicate" role="menuitem">复制这一页</button>
+  <hr>
+  <button type="button" data-command="move-up" role="menuitem">上移<kbd>Alt+↑</kbd></button>
+  <button type="button" data-command="move-down" role="menuitem">下移<kbd>Alt+↓</kbd></button>
+  <hr>
+  <button type="button" data-command="delete" role="menuitem">删除这一页</button>
+</div>
+<dialog class="export-dialog" id="export-dialog" aria-labelledby="export-title">
+  <h2 id="export-title">保存 PPTX</h2>
+  <form class="export-form" id="export-form">
+    <div class="export-options">
+      <label><input type="radio" name="format" value="editable" checked> 保存为可编辑 PPT</label>
+      <label><input type="radio" name="format" value="image"> 保存为图片型 PPT</label>
+    </div>
+    <fieldset id="export-dimensions" hidden disabled>
+      <legend>幻灯片尺寸（厘米）</legend>
+      <div class="export-dimensions">
+        <label>宽度<input id="export-width" type="number" min="2.54" max="142.24" step="0.01" value="33.87" required></label>
+        <label>高度<input id="export-height" type="number" min="2.54" max="142.24" step="0.01" value="19.05" required></label>
+      </div>
+      <p class="hint">每页保存为一张图片。宽高比例改变时，图片会拉伸铺满。</p>
+    </fieldset>
+    <div class="export-actions"><button type="button" id="export-cancel">取消</button><button class="primary" type="submit">保存</button></div>
+  </form>
+</dialog>
+<dialog class="notes-dialog" id="notes-dialog" aria-labelledby="notes-title">
+  <div class="dialog-head"><h2 id="notes-title">演讲者备注</h2><span id="notes-position"></span></div>
+  <textarea id="notes-input" aria-label="本页演讲者备注" placeholder="写下这一页的讲解提示、提问或出处。"></textarea>
+  <p class="notes-hint">备注会随 PPTX 一起导出，放映时不显示。</p>
+  <div class="dialog-actions"><button type="button" id="notes-close">完成</button></div>
+</dialog>
+<dialog class="image-dialog" id="image-dialog" aria-labelledby="image-title">
+  <div class="dialog-head"><h2 id="image-title">替换图片</h2><span id="image-hint"></span></div>
+  <div class="image-row">
+    <header><h3>本页背景</h3><div class="row-actions"><button type="button" id="background-reset">恢复默认</button><button type="button" class="file-button primary">选择图片<input type="file" id="background-file" accept="image/*"></button></div></header>
+    <div class="image-preview" id="background-preview" role="img" aria-label="当前背景预览"></div>
+  </div>
+  <div class="image-row" id="portrait-group">
+    <header><h3>封面人物</h3><div class="row-actions"><button type="button" id="portrait-reset">移除</button><button type="button" class="file-button primary">选择图片<input type="file" id="portrait-file" accept="image/*"></button></div></header>
+    <div class="portrait-preview empty" id="portrait-preview"></div>
+  </div>
+  <div class="dialog-actions"><button type="button" class="primary" id="image-done">完成</button></div>
+</dialog>
+<dialog class="export-dialog" id="new-slide-dialog" aria-labelledby="new-slide-title">
+  <h2 id="new-slide-title">新建页面</h2>
+  <form class="export-form" id="new-slide-form">
+    <label>版式<select id="new-slide-layout"></select></label>
+    <p class="hint" id="new-slide-hint"></p>
+    <div class="dialog-actions"><button type="button" id="new-slide-cancel">取消</button><button type="button" class="primary" id="new-slide-create">创建</button></div>
+  </form>
+</dialog>
+<dialog class="stage" id="stage" aria-label="幻灯片放映">
+  <div class="stage-inner" tabindex="-1" autofocus><div class="viewport"><div class="slide" id="projection"></div></div></div>
+  <div class="stage-controls">
+    <nav class="page-nav canvas-glass" aria-label="放映翻页"><button id="stage-prev"><span class="page-chevron back" aria-hidden="true"></span>上一页</button><span class="page-count" id="stage-count"></span><button id="stage-next">下一页<span class="page-chevron" aria-hidden="true"></span></button></nav>
+    <button type="button" class="stage-exit" id="close-stage" aria-label="结束放映" title="结束放映 · Esc"><svg class="ui-icon history-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+</dialog>
+<script>
+/* BROWSER_LIBRARY */
+</script>
+<script>
+/* DECK_DATA */
+/* SHARED_LAYOUT */
+/* EDITOR_CODE */
+</script>
+</body>
+</html>

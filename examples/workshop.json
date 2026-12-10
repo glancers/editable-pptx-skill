@@ -1,0 +1,13 @@
+{
+  "id": "store-review",
+  "title": "门店服务复盘",
+  "timeZone": "Asia/Shanghai",
+  "slides": [
+    {"layout": "cover", "title": "门店服务复盘", "coverDay": "工作坊", "body": "从顾客反馈确定改进动作"},
+    {"layout": "question", "section": "案例", "title": "顾客为什么会觉得等待太久？", "notes": "请先收集学员的观察，再揭晓案例中的记录。"},
+    {"layout": "matrix", "section": "复盘", "title": "从现象到验证", "diagramCenter": "看到的现象｜还要验证", "body": [
+      "到店｜进店后在等候区停留｜等待多久才收到回应",
+      "交接｜顾客向两位店员重复诉求｜交接信息是否完整"
+    ]}
+  ]
+}

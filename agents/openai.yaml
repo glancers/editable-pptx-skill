@@ -1,0 +1,3 @@
+interface:
+  display_name: "可编辑 PPT 生成"
+  short_description: "将文稿和素材制作成可逐页编辑的 HTML 演示文稿：网页内可增删页、调页序、写备注、换图，并导出可编辑 PPTX"
