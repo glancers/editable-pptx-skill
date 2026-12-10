@@ -35,6 +35,8 @@ node scripts/build.cjs examples/workshop.json output
 
 Add `--html-only` to generate only the HTML. Asset paths are relative to the input JSON. Browser edits are stored in the current browser. Use the editor's export button to include those edits in the PPTX. See the [editor guide](references/editor.md) for controls.
 
+For a new deck or redesign, you can generate a nine-slide AI concept sheet and define type, gradients, backgrounds, filled icons, and diagrams before rebuilding the slides as editable objects. See the [visual design guide](references/visual-design.md).
+
 ## Example
 
 The [sample workshop](examples/workshop.json) generates three Chinese-language slides: a cover, a discussion question about wait times, and a matrix comparing observations with questions to investigate. Open the HTML, right-click the discussion thumbnail, duplicate it, then export the PPTX to see the four slides and their speaker notes.

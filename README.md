@@ -33,6 +33,8 @@ node scripts/build.cjs examples/workshop.json output
 
 只生成网页时追加 `--html-only`。素材路径相对稿件文件解析。网页中的改动保存在当前浏览器，使用网页的导出按钮把改动写进 PPTX。界面操作见[编辑器说明](references/editor.md)。
 
+新稿或改版可先用 AI 生成九页九宫格参考，并建立字体、渐变、背景、面性图标和信息图 VI，再按稿件重建可编辑对象。见[演示视觉设计](references/visual-design.md)。
+
 ## 效果示例
 
 [门店服务复盘样稿](examples/workshop.json)会生成三页。封面提出工作坊主题，提问页引导学员讨论等待体验，矩阵页并列「看到的现象」与「还要验证」的信息。打开输出的 HTML 后可右键复制提问页，再导出 PPTX 查看四页及随页备注。
