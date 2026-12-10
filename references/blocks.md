@@ -55,3 +55,15 @@ node path/to/IconGallery/skill/ig.js get "图标名" --lib 图标库
 ```
 
 依据来源库的授权保留必要的声明。把选中的单色 SVG 保存到稿件素材目录，使用 `items[].icon` 引用，例如 `assets/icons/handoff.svg`。构建时会按 VI 色调渲染成本地 PNG，并保留为独立图片对象。生成器接受任意已准备好的本地图标数量。生成后离线编辑和 PPTX 导出均可使用这些图标。
+
+## 自定义构图
+
+用 `composition.title` 放置标题，给所有区块填写 `place`。每个区域用 `{column,span,y,height}` 描述，其中 `column` 从 0 开始，`span` 以栅格列计，`y` 和 `height` 以像素计。标题区域也可给 `size`。72 px 安全边距适用于这些内容区域。同一高度可摆左右两块，也可错落摆放。文字区需留足空间，并在实际画面检查交叠。
+
+`panel:false` 可关闭卡片，`focus:true` 可放大区块首项。聚焦数字可提供 0 到 1 的 `progress` 绘制原生进度线。用有意义的真实指标填写进度，示例中的数字均为工作坊设定的目标。
+
+```sh
+node scripts/build.cjs examples/composed-workshop.json output
+```
+
+样稿演示非对称对照、唯一主指标和低干扰转场。制作新稿时按 [构图规则](composition.md) 选择视觉重心。

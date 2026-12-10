@@ -1,0 +1,283 @@
+{
+  "id": "block-workshop-composed",
+  "title": "服务从第一次回应开始",
+  "vi": {
+    "background": {
+      "type": "halo",
+      "color": "#080D1C",
+      "stops": [
+        "#273D74",
+        "#121B37"
+      ],
+      "x": 0.72,
+      "y": 0.83,
+      "radius": 0.66
+    },
+    "colors": {
+      "text": "#FFFFFF",
+      "muted": "#CBD5E1",
+      "panel": "#1E1B4B"
+    },
+    "accents": {
+      "blue": "#76B8FF",
+      "cyan": "#71E0E0",
+      "mint": "#6EE7B7",
+      "indigo": "#C4B5FD"
+    },
+    "fonts": {
+      "title": "noto",
+      "sub": "smiley",
+      "body": "noto"
+    },
+    "card": {
+      "radius": 24,
+      "shadow": {
+        "color": "#020617",
+        "blur": 5,
+        "opacity": 0.35
+      },
+      "material": {
+        "type": "linear",
+        "stops": [
+          "#213455",
+          "#15243E"
+        ],
+        "angle": 85
+      }
+    },
+    "iconColor": "#67E8F9"
+  },
+  "slides": [
+    {
+      "role": "cover",
+      "section": "门店服务工作坊",
+      "title": "服务从第一次回应开始",
+      "blocks": [
+        {
+          "type": "lead",
+          "text": "让顾客知道有人在听、下一步会发生什么。",
+          "place": {
+            "column": 0,
+            "span": 7,
+            "y": 403,
+            "height": 100
+          }
+        }
+      ],
+      "notes": "先请学员讲一次印象深刻的等待经历。",
+      "composition": {
+        "title": {
+          "column": 0,
+          "span": 9,
+          "y": 208,
+          "height": 172
+        }
+      }
+    },
+    {
+      "role": "section",
+      "section": "01 识别问题",
+      "title": "顾客在等什么？",
+      "blocks": [
+        {
+          "type": "compare",
+          "items": [
+            {
+              "title": "时间",
+              "text": "多久以后能得到回应？"
+            },
+            {
+              "title": "确定性",
+              "text": "我是否被看见，接下来该做什么？"
+            }
+          ],
+          "columns": 1,
+          "place": {
+            "column": 6,
+            "span": 6,
+            "y": 165,
+            "height": 345
+          }
+        }
+      ],
+      "composition": {
+        "title": {
+          "column": 0,
+          "span": 5,
+          "y": 175,
+          "height": 140
+        }
+      }
+    },
+    {
+      "role": "content",
+      "section": "02 设计动作",
+      "title": "把回应写进交接流程",
+      "blocks": [
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "看见顾客",
+              "text": "用一句话确认诉求"
+            },
+            {
+              "title": "说清预期",
+              "text": "给出可兑现的等待时间"
+            },
+            {
+              "title": "完成交接",
+              "text": "让接手同事复述关键信息"
+            }
+          ],
+          "place": {
+            "column": 0,
+            "span": 12,
+            "y": 239,
+            "height": 161
+          }
+        },
+        {
+          "type": "list",
+          "items": [
+            "试运行时记录超时场景。",
+            "复盘最常遗漏的交接字段。"
+          ],
+          "place": {
+            "column": 1,
+            "span": 10,
+            "y": 460,
+            "height": 105
+          }
+        }
+      ],
+      "composition": {
+        "title": {
+          "column": 0,
+          "span": 12,
+          "y": 110,
+          "height": 76
+        }
+      }
+    },
+    {
+      "role": "data",
+      "section": "03 验证效果",
+      "title": "先看三项信号",
+      "blocks": [
+        {
+          "type": "numbers",
+          "items": [
+            {
+              "value": "90%",
+              "text": "交接字段完整率目标",
+              "progress": 0.9
+            }
+          ],
+          "focus": true,
+          "panel": false,
+          "tone": "cyan",
+          "place": {
+            "column": 0,
+            "span": 7,
+            "y": 235,
+            "height": 245
+          }
+        },
+        {
+          "type": "numbers",
+          "items": [
+            {
+              "value": "60 秒",
+              "text": "首次回应试点目标"
+            },
+            {
+              "value": "7 天",
+              "text": "首轮观察周期"
+            }
+          ],
+          "columns": 1,
+          "panel": false,
+          "place": {
+            "column": 8,
+            "span": 4,
+            "y": 240,
+            "height": 270
+          }
+        }
+      ],
+      "composition": {
+        "title": {
+          "column": 0,
+          "span": 12,
+          "y": 110,
+          "height": 72
+        }
+      }
+    },
+    {
+      "role": "quote",
+      "section": "现场复盘",
+      "title": "一句明确的回应就能改变等待体验",
+      "blocks": [
+        {
+          "type": "lead",
+          "text": "「我已经记下您的需求，预计两分钟后给您答复。」",
+          "place": {
+            "column": 1,
+            "span": 10,
+            "y": 337,
+            "height": 150
+          }
+        }
+      ],
+      "composition": {
+        "title": {
+          "column": 0,
+          "span": 10,
+          "y": 153,
+          "height": 130
+        }
+      }
+    },
+    {
+      "role": "closing",
+      "section": "下一步",
+      "title": "一周后，用观察记录复盘",
+      "blocks": [
+        {
+          "type": "cards",
+          "items": [
+            {
+              "title": "值班同事",
+              "text": "记录等待与回应"
+            },
+            {
+              "title": "班组长",
+              "text": "抽查交接是否完整"
+            },
+            {
+              "title": "试点负责人",
+              "text": "汇总数据与下一步决策"
+            }
+          ],
+          "panel": false,
+          "place": {
+            "column": 0,
+            "span": 12,
+            "y": 320,
+            "height": 145
+          }
+        }
+      ],
+      "composition": {
+        "title": {
+          "column": 0,
+          "span": 12,
+          "y": 130,
+          "height": 90
+        }
+      }
+    }
+  ]
+}

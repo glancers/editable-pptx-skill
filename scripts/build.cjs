@@ -143,9 +143,19 @@ async function build(specPath,outputDirectory,runtime,htmlOnly) {
   const pages = await Promise.all(spec.slides.map(async (slide,index)=>{
     if (slide && vi) {
       if (typeof slide.title!=='string' || !slide.title.trim()) throw Error('第 '+(index+1)+' 页需要标题');
+      const frames = [slide.composition?.title,...(slide.blocks || []).map(block=>block?.place)].filter(Boolean);
+      for (const frame of frames) {
+        const {column,span,y,height,size} = frame;
+        if (!Number.isInteger(column) || !Number.isInteger(span) || column<0 || span<1 || column+span>12 ||
+            !Number.isFinite(y) || !Number.isFinite(height) || y<72 || height<24 || y+height>648 ||
+            (size!==undefined && (!Number.isInteger(size) || size<16 || size>120))) {
+          throw Error('第 '+(index+1)+' 页构图区超出安全区或尺寸无效');
+        }
+      }
+      if (slide.composition && slide.blocks?.some(block=>!block.place)) throw Error('自定义构图请给每个区块填写 place');
       const blocks = await prepareBlocks(slide,index,base,sharp,materials,vi.visual);
       return {layout:'blocks',role:slide.role,title:slide.title,blocks,body:'',visual:vi.visual,
-        tone:slide.tone,section:slide.section || '',notes:slide.notes || ''};
+        composition:slide.composition,tone:slide.tone,section:slide.section || '',notes:slide.notes || ''};
     }
     if (!slide || slide.layout==='blocks' || !Object.hasOwn(layouts,slide.layout) || typeof slide.title!=='string' || !slide.title.trim()) {
       throw Error('第 '+(index+1)+' 页需要标题与有效版式');

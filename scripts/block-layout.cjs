@@ -45,10 +45,13 @@ function blockObjects(page,wrapPanelText,widthUnits,fontMetrics={}) {
     }
     objects.push({type:'material',key:asset.key,x,y,w,h,elementId:id,selectable:true});
   };
-  const titleHeight = ['cover','closing','quote'].includes(page.role) ? 154 : 104;
+  const composition = page.composition;
+  const titleFrame = composition?.title ? grid(composition.title.column,composition.title.span) : grid(0,12);
+  const titleY = composition?.title?.y ?? 104;
+  const titleHeight = composition?.title?.height ?? (['cover','closing','quote'].includes(page.role) ? 154 : 104);
   text(page.section,72,72,1020,26,19,'sub',secondary,{field:'section'});
-  const actualTitleSize = text(page.title,72,104,1136,titleHeight,titleSize,'title',foreground,{field:'title'});
-  shape('rect',72,104+titleHeight,56,4,accents[page.tone] || accents.blue,'block-accent');
+  const actualTitleSize = text(page.title,titleFrame.x,titleY,titleFrame.w,titleHeight,composition?.title?.size ?? titleSize,'title',foreground,{field:'title'});
+  if (!composition) shape('rect',72,104+titleHeight,56,4,accents[page.tone] || accents.blue,'block-accent');
   if (page.pageNumber) text(page.pageNumber,1150,73,58,23,17,'body',secondary);
   const blocks = page.blocks || [];
   const entries = blocks.map(block=>{
@@ -59,27 +62,29 @@ function blockObjects(page,wrapPanelText,widthUnits,fontMetrics={}) {
     const rows = Math.ceil(items.length/columns);
     return {block,items,columns,rows,weight:block.type==='image' ? 2 : rows};
   });
-  let y = 132+titleHeight;
+  let y = titleY+titleHeight+28;
   const available = 648-y-24*Math.max(0,blocks.length-1);
   const unit = available/entries.reduce((sum,item)=>sum+item.weight,0);
   entries.forEach(({block,items,columns,rows,weight},blockIndex)=>{
-    const h = unit*weight;
-    const panel = ['cards','compare','numbers','matrix','relation'].includes(block.type);
+    const area = block.place ? grid(block.place.column,block.place.span) : grid(0,12);
+    const topY = block.place?.y ?? y;
+    const h = block.place?.height ?? unit*weight;
+    const panel = block.panel ?? ['cards','compare','numbers','matrix','relation'].includes(block.type);
     const sequential = ['steps','timeline'].includes(block.type);
     const rowGap = columns===1 && block.type==='list' ? 8 : 24;
     const rowHeight = (h-(rows-1)*rowGap)/rows;
-    const span = Math.floor(12/columns);
+    const columnWidth = (area.w-(columns-1)*gutter)/columns;
     const slots = items.map((_,i)=>({
-      ...grid((i%columns)*span,span),
-      y:y+Math.floor(i/columns)*(rowHeight+rowGap),
+      x:area.x+(i%columns)*(columnWidth+gutter),w:columnWidth,
+      y:topY+Math.floor(i/columns)*(rowHeight+rowGap),
       h:rowHeight,
     }));
     const accent = accents[block.tone] || accents.blue;
     const edit = (item,part)=>({field:'blocks',block:blockIndex,item,part});
     if (block.type==='image') {
       const caption = block.text ? 32 : 0;
-      material(block.imageAsset,72,y,1136,h-caption,'block-image:'+blockIndex,true);
-      text(block.text,72,y+h-caption,1136,caption,20,'body',secondary,edit(undefined,'text'));
+      material(block.imageAsset,area.x,topY,area.w,h-caption,'block-image:'+blockIndex,true);
+      text(block.text,area.x,topY+h-caption,area.w,caption,20,'body',secondary,edit(undefined,'text'));
     }
     if (block.type==='relation') {
       for (const [from,to] of block.edges || []) {
@@ -105,15 +110,22 @@ function blockObjects(page,wrapPanelText,widthUnits,fontMetrics={}) {
       const heading = item.value || item.title;
       const headingField = item.value ? 'value' : 'title';
       const contentHeight = Math.max(8,height-padding*2);
-      const headingHeight = heading ? Math.min(contentHeight,item.text ? contentHeight*.47 : contentHeight) : 0;
+      const focus = block.focus === true && i===0;
+      const headingHeight = heading ? Math.min(contentHeight,item.text ? (focus ? 166 : 74) : contentHeight) : 0;
       const headlineLimit = block.type==='numbers' ? 44 : block.type==='lead' ? 42 : 31;
-      const maxTitle = block.type==='numbers' ? headlineLimit : Math.max(1,Math.min(headlineLimit,Math.floor(actualTitleSize/1.3)));
+      const maxTitle = focus ? 102 : block.type==='numbers' ? headlineLimit : Math.max(1,Math.min(headlineLimit,Math.floor(actualTitleSize/1.3)));
       const fittedHeading = text(heading,textX,start,textW,headingHeight,maxTitle,'title',panel ? cardText : foreground,edit(indexed,headingField));
       const bodyLimit = block.type==='lead' ? 32 : 23;
       const bodySize = Math.max(1,Math.min(bodyLimit,Math.floor((fittedHeading ?? actualTitleSize)/1.3)));
+      const usedHeading = fittedHeading ? objects.at(-1).value.split('\n').length*fittedHeading*1.24 : 0;
       const gap = heading && item.text ? 8 : 0;
-      text(item.text,textX,start+headingHeight+gap,textW,Math.max(4,contentHeight-headingHeight-gap),bodySize,'body',
+      text(item.text,textX,start+usedHeading+gap,textW,Math.max(4,contentHeight-usedHeading-gap-(focus && Number.isFinite(item.progress) ? 18 : 0)),bodySize,'body',
         panel ? cardMuted : secondary,edit(indexed,'text'));
+      if (focus && Number.isFinite(item.progress) && item.progress>=0 && item.progress<=1) {
+        const barY = top+height-padding-12;
+        shape('rect',textX,barY,textW,4,secondary,'track:'+blockIndex);
+        if (item.progress>0) shape('rect',textX,barY,textW*item.progress,4,accent,'progress:'+blockIndex);
+      }
       if (sequential) {
         shape('rect',x,top+height-4,w,3,accent,'sequence:'+blockIndex+':'+i);
         if (block.type==='timeline') shape('ellipse',x+8,top+height-10,14,14,accent,'milestone:'+blockIndex+':'+i);
