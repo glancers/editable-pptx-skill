@@ -47,4 +47,6 @@ Run `npm ci`, `npx playwright install chromium`, and `npm run verify` for browse
 
 The bundled fonts are Noto Sans SC and Smiley Sans, distributed with their [Noto OFL](assets/fonts/Noto-OFL.txt) and [Smiley OFL](assets/fonts/Smiley-OFL.txt) notices. Use custom fonts that permit embedding and images you have permission to use.
 
+Browse [free-font](https://github.com/jaywcjlove/free-font) for Chinese and English font candidates, then follow the [font selection workflow](references/visual-design.md#从字体目录选型) to verify upstream licensing and embedding format.
+
 For discovery and invocation details, see the [Codex skill documentation](https://learn.chatgpt.com/docs/build-skills) and [Claude Code skill documentation](https://code.claude.com/docs/en/skills).

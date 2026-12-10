@@ -45,4 +45,6 @@ node scripts/build.cjs examples/workshop.json output
 
 默认字体为 Noto Sans SC 和得意黑，随附 [Noto OFL](assets/fonts/Noto-OFL.txt) 和 [得意黑 OFL](assets/fonts/Smiley-OFL.txt)。自定义字体须有相应使用与嵌入许可，图片须有使用授权。
 
+可从 [free-font](https://github.com/jaywcjlove/free-font) 查找中英文字体候选，按[字体选型流程](references/visual-design.md#从字体目录选型)核对上游许可和嵌入格式。
+
 安装位置与调用方式参考 [Codex 技能文档](https://learn.chatgpt.com/docs/build-skills)及 [Claude Code 技能文档](https://code.claude.com/docs/en/skills)。
